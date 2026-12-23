@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme:light)">
+<meta name="theme-color" content="#16181b" media="(prefers-color-scheme:dark)">
+<title>USAMers</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/192.png">
+<link rel="apple-touch-icon" href="icons/180.png">
+<meta name="apple-mobile-web-app-title" content="USAMers">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<div id="cho" class="giua"><img src="icons/dau.png" alt="" width="56" height="56"><p id="cho-t" role="status">Đang mở USAMers…</p><button class="nut" id="cho-lai" hidden>Thử lại</button></div>
+
+<main id="dn" class="giua" hidden>
+  <div class="hop">
+    <div class="hieu"><img src="icons/dau.png" alt="" width="52" height="52"><h1>USAMers</h1></div>
+    <form id="f-email" novalidate>
+      <label for="email">Email công ty</label>
+      <input id="email" type="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false">
+      <button class="nut chinh">Nhận mã đăng nhập</button>
+    </form>
+    <form id="f-ma" hidden novalidate>
+      <p>Nếu <b id="ma-email"></b> có trong danh sách, mã 6 số đã được gửi tới email này.</p>
+      <label for="ma">Mã 6 số</label>
+      <input id="ma" inputmode="numeric" autocomplete="one-time-code" maxlength="7">
+      <button class="nut chinh">Đăng nhập</button>
+      <div class="hang"><button type="button" class="lk" id="doi">Đổi email</button><button type="button" class="lk" id="lai">Gửi lại mã</button></div>
+      <p class="mo">Chưa thấy mã? Xem trong thư rác, hoặc hỏi quản lý xem email đã được thêm chưa.</p>
+    </form>
+    <p id="dn-loi" class="loi" role="alert" hidden></p>
+  </div>
+</main>
+
+<div id="ud" hidden>
+  <header id="dau"><img src="icons/dau.png" alt="" width="30" height="30"><b>USAMers</b></header>
+  <nav id="muc" aria-label="Các mục"></nav>
+  <section id="khung"></section>
+</div>
+<script src="cau-hinh.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
