@@ -29,7 +29,6 @@ input{height:48px;border:1px solid var(--mo);border-radius:8px;background:var(--
 .tk h2{font-size:22px;margin:0 0 12px}.tk h3{font-size:16px;margin:28px 0 6px}.tk p{margin:0 0 10px}
 .tk dl{display:grid;grid-template-columns:auto 1fr;gap:8px 20px;margin:0 0 20px}.tk dt{color:var(--mo)}.tk dd{margin:0;font-weight:500;overflow-wrap:anywhere}
 .tk .nut{margin:0 8px 8px 0}
-#khung .bao{display:flex;flex-direction:column;gap:14px;align-items:center;justify-content:center;padding:20px;text-align:center}
 @media (max-width:700px){
  #ud{grid-template:"k" minmax(0,1fr) "m" auto/1fr;padding-top:env(safe-area-inset-top)}
  #dau{display:none}

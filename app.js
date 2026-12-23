@@ -1,6 +1,6 @@
 (function(){
 'use strict';
-const $=id=>document.getElementById(id),KHOA='usams-the',MUC={sdk:'SĐK',kq:'Kết quả thầu',bg:'Báo giá',tk:'Tài khoản'};
+const $=id=>document.getElementById(id),KHOA='usams-the',MUC={sdk:'SĐK',kq:'Kết quả thầu',tk:'Tài khoản'};
 const nho={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}},del:k=>{try{localStorage.removeItem(k)}catch(e){}}};
 let the=nho.get(KHOA),ML=null,mlLuc=0,email='',khung={},hienTai='',caiDat=null,demLai=0;
 
@@ -17,7 +17,7 @@ async function goi(viec,d){
   if(!k.ok)throw new Loi(k.ma,k.loi);return k;
 }
 
-/* ---------- kho dữ liệu trên máy: chỉ SĐK và kết quả thầu, không có báo giá ---------- */
+/* ---------- kho dữ liệu trên máy ---------- */
 const kho={
   mo(){return this.p||(this.p=new Promise((ok,ko)=>{const r=indexedDB.open('usams',1);r.onupgradeneeded=()=>r.result.createObjectStore('goi');r.onsuccess=()=>ok(r.result);r.onerror=()=>ko(r.error)}))},
   async lam(che,f){try{const db=await this.mo();return await new Promise((ok,ko)=>{const t=db.transaction('goi',che),r=f(t.objectStore('goi'));t.oncomplete=()=>ok(r&&r.result);t.onerror=t.onabort=()=>ko(t.error)})}catch(e){return undefined}},
@@ -27,15 +27,14 @@ const kho={
 async function sha12(u){if(!(window.crypto&&crypto.subtle))return null;const h=new Uint8Array(await crypto.subtle.digest('SHA-256',u));return Array.from(h.slice(0,6),x=>x.toString(16).padStart(2,'0')).join('')}
 const giai=u=>new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('gzip')));
 async function taiGoi(g){
-  const luu=g.nhom!=='bg';
-  if(luu){const c=await kho.doc(g.ten);if(c&&c.sha===g.sha)return c.u}
+  const c=await kho.doc(g.ten);if(c&&c.sha===g.sha)return c.u;
   const k=await goi('goi',{the,ten:g.ten}),s=atob(k.b64),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);
   const h=await sha12(u);if(h&&h!==k.sha)throw new Loi('hong','Dữ liệu tải về bị lỗi. Vui lòng thử lại.');
-  if(luu)await kho.ghi(g.ten,{sha:k.sha,u});return u;
+  await kho.ghi(g.ten,{sha:k.sha,u});return u;
 }
 async function lay(ten){
   const g=ML&&ML.goi.find(x=>x.ten===ten);if(!g)throw new Loi('thieu_goi','Chưa có dữ liệu cho mục này.');
-  try{const r=giai(await taiGoi(g));return ten.endsWith('.html')?await r.text():await r.json()}
+  try{return await giai(await taiGoi(g)).json()}
   catch(e){if(e.ma==='het_phien')hetPhien(e.message);throw e}
 }
 window.USAMS={lay};
@@ -60,7 +59,7 @@ $('f-ma').onsubmit=e=>{e.preventDefault();ban($('f-ma').querySelector('.chinh'),
   const k=await goi('xac_nhan',{email,ma,may:tenMay()});the=k.the;nho.set(KHOA,the);buocEmail();await moUngDung()})};
 $('cho-lai').onclick=()=>moUngDung();
 
-async function layMucLuc(){ML=await goi('muc_luc',{the});mlLuc=Date.now()}
+async function layMucLuc(){ML=await goi('muc_luc',{the});ML.nhom=ML.nhom.filter(n=>MUC[n]);ML.goi=ML.goi.filter(g=>MUC[g.nhom]);mlLuc=Date.now()}
 async function moUngDung(){
   hien('cho');$('cho-t').textContent='Đang mở USAMers…';$('cho-lai').hidden=true;
   try{await layMucLuc()}catch(e){
@@ -73,16 +72,10 @@ function mo(k){
   hienTai=k;nho.set('usams-muc',k);
   $('muc').querySelectorAll('button').forEach(b=>b.dataset.k===k?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
   if(k==='tk'&&khung.tk){khung.tk.remove();delete khung.tk}
-  if(!khung[k]){khung[k]=k==='tk'?veTaiKhoan():k==='bg'?veBaoGia():veTrang(k);$('khung').append(khung[k])}
+  if(!khung[k]){khung[k]=k==='tk'?veTaiKhoan():veTrang(k);$('khung').append(khung[k])}
   Object.entries(khung).forEach(([x,e])=>e.hidden=x!==k);
 }
 function veTrang(k){const f=document.createElement('iframe');f.title=MUC[k];if(window.USAMS_TRANG)f.srcdoc=window.USAMS_TRANG[k];else f.src=k+'.html';return f}
-function veBaoGia(){
-  const o=document.createElement('div');o.className='bao';o.textContent='Đang mở báo giá…';
-  lay('bg/bao_gia.html').then(h=>{
-    if(khung.bg!==o)return;const f=document.createElement('iframe');f.title=MUC.bg;f.setAttribute('sandbox','allow-scripts');f.srcdoc=h;f.hidden=hienTai!=='bg';khung.bg=f;o.replaceWith(f)
-  },e=>{o.textContent='';const p=document.createElement('p'),b=document.createElement('button');p.textContent=e.message;b.className='nut';b.textContent='Thử lại';b.onclick=()=>{o.remove();delete khung.bg;mo('bg')};o.append(p,b)});
-  return o}
 function veTaiKhoan(){
   const o=document.createElement('div'),h=document.createElement('div');o.className='tk';o.append(h);
   const them=(t,c,cha)=>{const e=document.createElement(t);if(c)e.textContent=c;(cha||h).append(e);return e};
