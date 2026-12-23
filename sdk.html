@@ -130,7 +130,7 @@ const ingr=(h,t)=>{const out=[];
   if(d===0&&(ch===";"||ch==="+"||ch==="/"||(ch===","&&!(/\d/.test(s[k-1]||"")&&/\d/.test(s[k+1]||""))))){p.push(cur);cur=""}else cur+=ch}
   p.push(cur);return p};
  split(h||"").forEach(add);if(!out.length)split(t||"").forEach(add);return out};
-const im=(i,gs,fz)=>{const ig=ING[i];if(ig.length<gs.length)return -1;
+const im=(i,gs,fz)=>{const ig=(ING[i]||(ING[i]=ingr(R[i][3],R[i][2])));if(ig.length<gs.length)return -1;
  const eq=(g,nm)=>{for(const t of g.split(/\s+/)){if(!t)continue;if(nm.indexOf(t)<0){if(!fz||t.length<3||!nm.split(/[^a-z0-9]+/).some(w=>w&&fzm(t,w)))return false}}return true};
  let p=0,ok=true,pre=true;
  for(const g of gs){let f=-1;for(let j=p;j<ig.length;j++)if(eq(g,ig[j])){f=j;break}
@@ -139,23 +139,29 @@ const im=(i,gs,fz)=>{const ig=ING[i];if(ig.length<gs.length)return -1;
  const u=new Array(ig.length).fill(false);
  const bt=k=>{if(k===gs.length)return true;for(let j=0;j<ig.length;j++)if(!u[j]&&eq(gs[k],ig[j])){u[j]=true;if(bt(k+1))return true;u[j]=false}return false};
  return bt(0)?2:-1};
-try{
- D=await window.USAMS_LAY("sdk/sdk.json");
+let SAN=null;try{
+ const U=window.USAMS_GOI,cs=U.co(/^sdk\/sdk\.jsonl$/);
+ if(cs.length){const ds=(await new Response(await U.tho(cs[0])).text()).split("\n");D=JSON.parse(ds[0]);D.r=[];let k=1;
+  for(;k<=D.khuc;k++){for(const x of JSON.parse(ds[k]))D.r.push(x);ds[k]="";$("#meta").textContent="Đang mở dữ liệu… "+Math.round(k/(D.khuc+D.san.length)*100)+"%";await new Promise(r=>setTimeout(r))}
+  SAN={};for(const t of D.san){SAN[t]=JSON.parse(ds[k]).split("\u0001");ds[k++]="";await new Promise(r=>setTimeout(r))}
+ }else D=await U.lay("sdk/sdk.json");
 }catch(e){$("#res").innerHTML='<p class="hint">Không nạp được dữ liệu. Kiểm tra mạng rồi mở lại ứng dụng.</p>';return}
 R=D.r;const n=R.length;
 const now=new Date(),today=now.getFullYear()+"-"+String(now.getMonth()+1).padStart(2,"0")+"-"+String(now.getDate()).padStart(2,"0");
 H=new Array(n);N=new Array(n);K=new Array(n);S=new Array(n);A=new Array(n);F=new Array(n);Q=new Array(n);M=new Array(n);E=new Array(n);G=new Array(n);ING=new Array(n);
-for(let i=0;i<n;i++){const r=R[i];
- const k=alnum(fold(r[0])),k2=alnum(fold(r[1]));KT[i]=r[0].split(/;\s*/).map(t=>alnum(fold(t)));
+if(SAN){N=SAN.N;K=SAN.K;F=A=SAN.A;Q=SAN.Q;M=SAN.M;E=SAN.E}
+let moc=performance.now();for(let i=0;i<n;i++){const r=R[i];if(!(i&127)&&performance.now()-moc>14){$("#meta").textContent="Đang chuẩn bị dữ liệu… "+Math.round(i/n*100)+"%";await new Promise(r=>setTimeout(r));moc=performance.now()}
+ if(SAN){H[i]=N[i]+" "+A[i]+" "+SAN.C[i]+" "+SAN.X[i]+" "+fold(r[0]||"")+" "+fold(r[1]||"")+" "+K[i]+" "+alnum(fold(r[1]||""));KT[i]=K[i]&&r[0].indexOf(";")<0?[K[i]]:r[0].split(/;\s*/).map(t=>alnum(fold(t)))}else{const k=alnum(fold(r[0])),k2=alnum(fold(r[1]));KT[i]=r[0].split(/;\s*/).map(t=>alnum(fold(t)));
  H[i]=fold([r[2],r[3],r[9],r[11],r[0],r[1]].join(" "))+" "+k+" "+k2;
- N[i]=fold(r[2]);K[i]=k;F[i]=A[i]=fold(r[3]);Q[i]=fold(r[5]).trim();M[i]=alnum(fold(r[4]+" "+r[3]));E[i]=route(r);G[i]=r[21]==="3"?GL3:GL0;GT[i]=r[23]?r[23].split("|").filter(g=>!(g==="Nhóm 3"&&r[21]==="3")):[];GK[i]=(r[21]==="3"?[GL3]:[]).concat(GT[i].map(g=>g+TH));if(!GK[i].length)GK[i]=[GL0];ING[i]=ingr(r[3],r[2]);
+ N[i]=fold(r[2]);K[i]=k;F[i]=A[i]=fold(r[3]);Q[i]=fold(r[5]).trim();M[i]=alnum(fold(r[4]+" "+r[3]));E[i]=route(r)}
+ G[i]=r[21]==="3"?GL3:GL0;GT[i]=r[23]?r[23].split("|").filter(g=>!(g==="Nhóm 3"&&r[21]==="3")):[];GK[i]=(r[21]==="3"?[GL3]:[]).concat(GT[i].map(g=>g+TH));if(!GK[i].length)GK[i]=[GL0];
  S[i]=r[19]?"rut":!r[15]?"chua":r[15]<today?"het":"con";}
 $("#meta").textContent=n.toLocaleString("vi-VN")+" số đăng ký · dữ liệu cập nhật ngày "+fmt(D.d)+" · Nhóm 3 theo danh mục TDSH ngày "+fmt(D.g.ngay)+" · nhóm theo kết quả thầu (tham khảo) bổ sung ngày "+fmt(D.g2.ngay)+(D.q?" · đã bổ sung "+D.q.n+" SĐK mới theo QĐ "+D.q.so+" ngày "+fmt(D.q.ngay)+" (đợt "+D.q.dot+")":"")+(D.q2?" · đã sửa "+D.q2.n+" SĐK theo QĐ "+D.q2.so+" ngày "+fmt(D.q2.ngay):"");
 const st={f:"",d:"",e:"",g:"",dl:""};let list=[],base=[],shown=40,fuzzyN=0;
 const chips=[["","Tất cả"],["con","Còn hiệu lực"],["het","Hết hạn"],["rut","Đã rút SĐK"],["chua","Chưa có thông tin hạn"]];
 $("#chips").innerHTML=chips.map(c=>'<button class="chip" data-f="'+c[0]+'" aria-pressed="'+(c[0]===""?"true":"false")+'">'+c[1]+"</button>").join("");
-const q=$("#q");q.disabled=false;
-const CK=R.map(r=>fold(r[9]||"").trim()),HY=R.map(r=>(r[15]||"").slice(0,4));
+window.__san=()=>({N,K,A,Q,M,E,C:R.map(r=>fold(r[9]||"")),X:R.map(r=>fold(r[11]||"")),H});const q=$("#q");q.disabled=false;
+const CK=SAN?SAN.C.map(x=>x.trim()):R.map(r=>fold(r[9]||"").trim()),HY=R.map(r=>(r[15]||"").slice(0,4));
 const ORD=(a)=>(x,y)=>a.indexOf(x[0])-a.indexOf(y[0]);
 const COLS=[
  {id:"sdk",l:"Số đăng ký",w:190,t:"lst",ky:i=>R[i][0],lb:i=>R[i][0],td:i=>'<td class="c">'+esc(R[i][0])+'</td>'},

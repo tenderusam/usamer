@@ -266,7 +266,7 @@ const PRESETS={
   gia:[['Dưới 1.000',null,999],['1.000 – 10.000',1000,10000],['10.000 – 100.000',10000,100000],['100.000 – 1 triệu',100000,1000000],['Trên 1 triệu',1000001,null]],
   sl:[['Dưới 1.000',null,999],['1.000 – 10.000',1000,10000],['10.000 – 100.000',10000,100000],['100.000 – 1 triệu',100000,1000000],['Trên 1 triệu',1000001,null]],
   tt:[['Dưới 1 triệu',null,999999],['1 – 10 triệu',1e6,1e7],['10 – 100 triệu',1e7,1e8],['100 triệu – 1 tỷ',1e8,1e9],['Trên 1 tỷ',1e9+1,null]]};
-const PER=100,S={page:0,sk:'',sd:1};
+const PER=matchMedia('(max-width:760px)').matches?40:100,S={page:0,sk:'',sd:1};
 let G,M,A,N=0,ready=false,R={},Q={idle:true,m:0,rows:new Int32Array(0)};
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const norm=s=>s.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/đ/g,'d');
@@ -499,7 +499,7 @@ function prepare(){
 /* ---------- truy vấn ---------- */
 function flags(f,t){
   const key=f+'\u0001'+t;let fl=R.flagCache.get(key);
-  if(!fl){const word=/^[a-z]+$/.test(t)&&f!=='sdk'&&f!=='tbmt',a=word?R.nw[f]:R.n[f],q=word?' '+t:t;fl=new Uint8Array(a.length);for(let i=0;i<a.length;i++)if(a[i].includes(q))fl[i]=1;
+  if(!fl){const word=/^[a-z]+$/.test(t)&&f!=='sdk'&&f!=='tbmt',a=word?R.nw[f]:R.n[f],q=word?' '+t:t;fl=new Uint8Array(a.length);for(let i=0;i<a.length;i++)if(a[i].includes(q)){fl[i]=1;fl.co=true}
     if(R.flagCache.size>80)R.flagCache.clear();R.flagCache.set(key,fl)}
   return fl;
 }
@@ -528,7 +528,7 @@ function collect(ex,allowAll){
   const scopeV=$('scope').value,fields=R.scope[scopeV],rawq=$('q').value,qparts=splitIngr(rawq);
   const tk=[];let any=false;
   if(qparts.length>=2&&(scopeV==='all'||scopeV==='thuoc')){any=true;tk.push([[A.hoat_chat,ingrFlags(qparts)]])}
-  else{const toks=norm(rawq).split(SPLIT).filter(Boolean);toks.forEach(t=>tk.push(fields.map(f=>[R.ids[f],flags(f,t)])));if(toks.length)any=true}
+  else{const toks=norm(rawq).split(SPLIT).filter(Boolean);toks.forEach(t=>tk.push(fields.map(f=>[R.ids[f],flags(f,t)]).filter(x=>x[1].co)));if(toks.length)any=true}
   const nums=[];
   COLS.forEach(c=>{
     if(c.k===ex||Array.isArray(ex)&&ex.includes(c.k))return;
@@ -547,8 +547,8 @@ function collect(ex,allowAll){
 function run(){
   if(!ready)return;
   const r=collect(null,false);S.page=0;
-  const def=!!r.idle,rr=def?collect(null,true):r;
-  Q={rows:rr.rows,m:rr.m,sum:rr.sum,qty:rr.qty,nTb:rr.nTb,sorted:null,idle:false,def:def};
+  const def=!!r.idle,rr=def?(R.defQ||(R.defQ=collect(null,true))):r;
+  Q={rows:rr.rows,m:rr.m,sum:rr.sum,qty:rr.qty,nTb:rr.nTb,sorted:null,idle:false,def:def,dsorted:def?R.defQ.dsorted:null};
   // cột ẩn mà đang lọc thì tự hiện ra để người dùng thấy bộ lọc
   const an=COLS.filter(c=>!c.vis&&isActive(c));if(an.length){an.forEach(c=>{c.vis=1});save();buildGrid()}
   updateFunnels();render();pkPanel();bdRender();
@@ -562,7 +562,7 @@ function sortedRows(){
   if(!S.sk){
     if(!Q.def)return Q.rows;
     if(Q.dsorted)return Q.dsorted;
-    const a=Int32Array.from(Q.rows);a.sort((x,y)=>A.ngay[y]-A.ngay[x]||x-y);Q.dsorted=a;return a;
+    const a=Int32Array.from(Q.rows);a.sort((x,y)=>A.ngay[y]-A.ngay[x]||x-y);Q.dsorted=a;if(R.defQ)R.defQ.dsorted=a;return a;
   }
   if(Q.sorted&&Q.sk===S.sk&&Q.sd===S.sd)return Q.sorted;
   const c=COLS.find(x=>x.k===S.sk);let key;
@@ -1201,7 +1201,51 @@ $('copy').onclick=()=>{
   copyText(L.join('\n'),'Đã sao chép '+fmt(n)+' dòng'+(Q.m>cap?' (tối đa '+fmt(cap)+')':'')+'. Dán vào Excel.');
 };
 $('foot').textContent='Nguồn: kết quả lựa chọn nhà thầu (KQLCNT) lấy từ argus.vn. Gõ tên bệnh viện vào ô tìm để thấy danh sách gói thầu của bệnh viện đó, bấm một gói để xem toàn bộ danh mục trúng. Nút Biểu đồ cho xem tỉ trọng giá trị và số lượng của các dòng đang lọc. Bấm ▼ ở tiêu đề cột để lọc, bấm tên cột để sắp xếp, kéo thả tên cột để đổi thứ tự, kéo mép phải tiêu đề để đổi độ rộng. Nút Hiện / ẩn cột có thêm các cột như dạng bào chế, đường dùng, tỉnh/thành, hình thức lựa chọn. Đã loại các dòng trùng hoàn toàn giữa hai file.';
-load().catch(err=>{$('status-t').textContent='Không tải được dữ liệu: '+err.message;$('bar').style.background='var(--warn)'});
+/* ---------- NẠP NHANH (dong_goi.py chèn vào kq.html): dữ liệu đã xử lý sẵn lúc đóng gói ---------- */
+function dongGoiSan(){
+  R.flagCache=null;R.comp=null;const goc={M,N,G,A,R,cover:$('cover').textContent,cols:Object.fromEntries(COLS.filter(c=>c.dict).map(c=>[c.k,[c.ids,c.dict]]))};
+  const nut=[],khuc=[],da=new Map(),te=new TextEncoder();let vt=0;
+  const them=(u8)=>{const d=(8-vt%8)%8;if(d){khuc.push(new Uint8Array(d));vt+=d}const o=vt;khuc.push(u8);vt+=u8.length;return o};
+  const so=a=>{let mn=0,mx=0,ng=true;for(let i=0;i<a.length;i++){const v=a[i];if(!Number.isInteger(v)||Object.is(v,-0)){ng=false;break}if(v<mn)mn=v;if(v>mx)mx=v}
+    const K=!ng?['f64',Float64Array]:mn>=0&&mx<256?['u8',Uint8Array]:mn>=0&&mx<65536?['u16',Uint16Array]:mn>=-2147483648&&mx<2147483648?['i32',Int32Array]:['f64',Float64Array];
+    const t=K[1].from(a);return[K[0],them(new Uint8Array(t.buffer)),a.length]};
+  const ma=v=>{
+    if(v===null||v===undefined||typeof v!=='object')return[0,v===undefined?null:v];
+    if(da.has(v))return[1,da.get(v)];const id=nut.length;nut.push(null);da.set(v,id);
+    if(ArrayBuffer.isView(v))nut[id]=['t',...so(v)];
+    else if(Array.isArray(v)&&v.length>200&&v.every(x=>typeof x==='number'))nut[id]=['n',...so(v)];
+    else if(Array.isArray(v)&&v.length&&v.every(x=>typeof x==='string')){const s=v.some(x=>x.includes('\n'))?'\u0001':'\n';if(v.some(x=>x.includes(s)))throw new Error('ky tu ngan');const b=te.encode(v.join(s));nut[id]=['s',them(b),b.length,s,v.length]}
+    else if(Array.isArray(v))nut[id]=v.every(x=>typeof x==='number')?['j',v]:['a',v.map(ma)];
+    else if(v instanceof Map)nut[id]=['m',Array.from(v,([k,x])=>[k,ma(x)])];
+    else if(Object.getPrototypeOf(v)===Object.prototype)nut[id]=['o',Object.entries(v).map(([k,x])=>[k,ma(x)])];
+    else throw new Error('kieu la '+Object.prototype.toString.call(v));
+    return[1,id]};
+  const g=ma(goc),dau=te.encode(JSON.stringify({v:1,g,nut})),bin=new Uint8Array(vt);let o=0;khuc.forEach(k=>{bin.set(k,o);o+=k.length});return{dau,bin};
+}
+async function taiNhanh(){
+  const U=window.parent.USAMS,ds=U&&U.co?U.co(/^kq\/san_\d+\.bin$/):[];
+  if(!ds.length)return load();
+  let xong=0;$('status-t').textContent='Đang tải dữ liệu thầu…';$('bar').style.width='4%';
+  const pt=()=>{xong++;$('bar').style.width=Math.round(xong/(ds.length+1)*92)+'%';$('status-t').textContent='Đang tải dữ liệu thầu… '+Math.round(xong/(ds.length+1)*100)+'%'};
+  const [dauB,...ph]=await Promise.all([U.tho('kq/san_dau.json'),...ds.map(t=>U.tho(t))].map(p=>p.then(x=>{pt();return x})));
+  let moc=performance.now();const nghi=async()=>{if(performance.now()-moc>10){await new Promise(r=>setTimeout(r));moc=performance.now()}};
+  const td=new TextDecoder(),D=JSON.parse(td.decode(dauB));if(D.v!==1)return load();
+  await nghi();const bin=new Uint8Array(ph.reduce((s,x)=>s+x.byteLength,0));let o=0;for(const x of ph){bin.set(new Uint8Array(x),o);o+=x.byteLength;await nghi()}
+  const LOAI={u8:Uint8Array,u16:Uint16Array,i32:Int32Array,f64:Float64Array},V=new Array(D.nut.length);
+  for(let i=0;i<D.nut.length;i++){const n=D.nut[i];
+    if(n[0]==='t'||n[0]==='n'){const a=new LOAI[n[1]](bin.buffer,n[2],n[3]);V[i]=n[0]==='t'?a:Array.from(a)}
+    else if(n[0]==='s'){V[i]=td.decode(bin.subarray(n[1],n[1]+n[2])).split(n[3])}
+    else V[i]=n[0]==='j'?n[1]:n[0]==='a'?[]:n[0]==='m'?new Map():{};
+    await nghi()}
+  const gt=x=>x[0]?V[x[1]]:x[1];
+  for(let i=0;i<D.nut.length;i++){const n=D.nut[i],v=V[i];if(n[0]==='a')n[1].forEach(x=>v.push(gt(x)));else if(n[0]==='m')n[1].forEach(([k,x])=>v.set(k,gt(x)));else if(n[0]==='o')n[1].forEach(([k,x])=>{v[k]=gt(x)});if(i%64===0)await nghi()}
+  const g=gt(D.g);M=g.M;N=g.N;G=g.G;A=g.A;R=g.R;R.flagCache=new Map();
+  $('cover').textContent=g.cover;COLS.forEach(c=>{const x=g.cols[c.k];if(x){c.ids=x[0];c.dict=x[1]}});
+  $('bar').style.width='100%';await new Promise(r=>setTimeout(r));
+  ready=true;$('status').remove();run();
+}
+window.__dongGoiSan=dongGoiSan;
+(window.parent!==window?taiNhanh():load()).catch(err=>{$('status-t').textContent='Không tải được dữ liệu: '+err.message;$('bar').style.background='var(--warn)'});
 })();
 </script>
 

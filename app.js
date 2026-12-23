@@ -22,22 +22,39 @@ const kho={
   mo(){return this.p||(this.p=new Promise((ok,ko)=>{const r=indexedDB.open('usams',1);r.onupgradeneeded=()=>r.result.createObjectStore('goi');r.onsuccess=()=>ok(r.result);r.onerror=()=>ko(r.error)}))},
   async lam(che,f){try{const db=await this.mo();return await new Promise((ok,ko)=>{const t=db.transaction('goi',che),r=f(t.objectStore('goi'));t.oncomplete=()=>ok(r&&r.result);t.onerror=t.onabort=()=>ko(t.error)})}catch(e){return undefined}},
   doc(k){return this.lam('readonly',s=>s.get(k))},ghi(k,v){return this.lam('readwrite',s=>s.put(v,k))},
+  khoa(){return this.lam('readonly',s=>s.getAllKeys())},bo(ds){return this.lam('readwrite',s=>{ds.forEach(k=>s.delete(k))})},
   xoa(){return this.lam('readwrite',s=>s.clear())}
 };
 async function sha12(u){if(!(window.crypto&&crypto.subtle))return null;const h=new Uint8Array(await crypto.subtle.digest('SHA-256',u));return Array.from(h.slice(0,6),x=>x.toString(16).padStart(2,'0')).join('')}
 const giai=u=>new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('gzip')));
-async function taiGoi(g){
-  const c=await kho.doc(g.ten);if(c&&c.sha===g.sha)return c.u;
+const dang=new Map();
+function taiGoi(g){let p=dang.get(g.ten);if(!p){p=taiGoi1(g).finally(()=>dang.delete(g.ten));dang.set(g.ten,p)}return p}
+async function taiGoi1(g){
+  const khoa=g.ten+'|'+g.sha,c=await kho.doc(khoa);if(c)return c;
   const k=await goi('goi',{the,ten:g.ten}),s=atob(k.b64),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);
   const h=await sha12(u);if(h&&h!==k.sha)throw new Loi('hong','Dữ liệu tải về bị lỗi. Vui lòng thử lại.');
-  await kho.ghi(g.ten,{sha:k.sha,u});return u;
+  if(k.sha===g.sha)await kho.ghi(khoa,u);return u;
 }
 async function lay(ten){
   const g=ML&&ML.goi.find(x=>x.ten===ten);if(!g)throw new Loi('thieu_goi','Chưa có dữ liệu cho mục này.');
   try{return await giai(await taiGoi(g)).json()}
   catch(e){if(e.ma==='het_phien')hetPhien(e.message);throw e}
 }
-window.USAMS={lay};
+// dữ liệu đã giải nén, dạng thô (trang KQ thầu nạp nhanh)
+async function tho(ten){
+  const g=ML&&ML.goi.find(x=>x.ten===ten);if(!g)throw new Loi('thieu_goi','Chưa có dữ liệu cho mục này.');
+  try{return await giai(await taiGoi(g)).arrayBuffer()}catch(e){if(e.ma==='het_phien')hetPhien(e.message);throw e}
+}
+window.USAMS={lay,tho,co:re=>ML?ML.goi.map(g=>g.ten).filter(t=>re.test(t)).sort():[]};
+// tải sẵn dữ liệu còn thiếu khi người dùng đang xem mục khác, lần lượt từng gói
+let dangTaiSan=false;
+async function taiSan(){
+  if(dangTaiSan||!ML)return;dangTaiSan=true;
+  try{const co=new Set(await kho.khoa()||[]),can=new Set(ML.goi.map(g=>g.ten+'|'+g.sha));
+    for(const g of ML.goi.slice())if(!co.has(g.ten+'|'+g.sha))await taiGoi(g);
+    const thua=[...co].filter(k=>!can.has(k));if(thua.length)await kho.bo(thua);
+  }catch(e){}finally{dangTaiSan=false}
+}
 
 /* ---------- màn hình ---------- */
 function hien(id){['cho','dn','ud'].forEach(x=>$(x).hidden=x!==id)}
@@ -65,7 +82,7 @@ async function moUngDung(){
   try{await layMucLuc()}catch(e){
     if(e.ma==='het_phien')return hetPhien(e.message);
     $('cho-t').textContent=e.message;$('cho-lai').hidden=false;return}
-  veMuc();hien('ud');const cu=nho.get('usams-muc');mo(cu!=='tk'&&ML.nhom.includes(cu)?cu:ML.nhom[0]);
+  veMuc();hien('ud');const cu=nho.get('usams-muc');mo(cu!=='tk'&&ML.nhom.includes(cu)?cu:ML.nhom[0]);setTimeout(taiSan,4000);
 }
 function veMuc(){$('muc').textContent='';[...ML.nhom,'tk'].forEach(k=>{const b=document.createElement('button');b.textContent=MUC[k];b.dataset.k=k;b.onclick=()=>mo(k);$('muc').append(b)})}
 function mo(k){
